@@ -1,0 +1,156 @@
+# OpenFind 默认配置
+
+app:
+  name: "openfind"
+  version: "0.1.0"
+  debug: false
+  log_level: "INFO"
+
+orchestrator:
+  max_loop_iterations: 10
+  task_timeout_seconds: 300
+  parallel_execution: true
+
+model_gateway:
+  default_model: "gpt-4o-mini"
+  fallback_model: "gpt-3.5-turbo"
+  timeout_seconds: 60
+  max_retries: 3
+  cache_ttl_seconds: 3600
+
+models:
+  default: deepseek-v4-flash-free
+  deepseek-v4-flash-free:
+    provider: deepseek
+    context_window: 1048576  # 1M tokens
+    max_output_tokens: 8192
+    capabilities: [code, reasoning, chat]
+    latency_profile: low
+    cost_per_1k_input: 0.0
+    cost_per_1k_output: 0.0
+    # Free tier - no cost
+  fallbacks:
+    - gpt-4o-mini
+    - claude-3-haiku
+
+memory:
+  storage_backend: "sqlite"  # sqlite | chroma
+  sqlite_path: "./memory_store/openfind.db"
+  vector_store: "chroma"
+  chroma_path: "./memory_store/chroma"
+  cleanup_interval_hours: 24
+  periodic_ttl_days: 7
+  persistent_ttl_days: 365
+  promotion_threshold: 3      # 访问次数达到此值升级为持久记忆
+  strength_promotion: 0.7     # 强度阈值
+  cleanup_threshold: 0.1      # 清理阈值
+
+# ===== 插件系统 =====
+# 双层架构: Agent 类型插件 + MCP 工具插件
+# 具体插件注册在 plugins.yaml 中维护
+plugin_system:
+
+  # === Agent 类型插件配置 ===
+  agent_plugin:
+    enabled: true
+    scan_on_startup: true              # 启动时扫描 agent_plugin_dirs
+    plugin_dirs:
+      - "plugins/agents/"
+    max_agent_types: 50                # 最大注册 Agent 类型数
+    strict_type_check: true            # 启动时验证 AgentTypeDef 完整性
+    allow_overwrite_builtin: false     # 不允许插件覆盖内置 Agent
+
+  # === MCP 工具插件配置 ===
+  mcp:
+    enabled: true
+    launch_on_startup: false           # 启动时不自动启动 MCP 插件进程
+    max_plugins: 20                    # 最大并发 MCP 插件数
+    global_timeout: 120                # MCP 调用全局超时（秒）
+    auto_restart: true                 # 插件崩溃后自动重启
+    max_restart_attempts: 3            # 最大重启尝试次数
+    config_path: "./config/plugins.yaml"  # 插件注册配置路径
+    shared_env:                        # MCP 插件共享环境变量
+      LOG_LEVEL: "info"
+
+  # === 安全 ===
+  security:
+    allowed_tools: "*"                 # 允许所有工具，或指定白名单
+    blocked_tools: []                  # 黑名单工具名列表
+    max_args_size: 1048576             # 参数最大字节数 (1MB)
+    allow_network_access: true         # 允许插件发起网络请求
+    sandbox_enabled: false             # 是否启用沙箱执行
+
+  # === 性能 ===
+  performance:
+    tool_cache_ttl: 300                # 工具响应缓存有效期（秒）
+    max_concurrent_calls: 10           # 全局最大并发工具调用
+    per_plugin_concurrency: 3          # 单插件最大并发数
+    response_cache_size: 100           # 工具响应缓存条目数
+    health_check_interval: 60          # 健康检查间隔（秒）
+agent_classification:
+  enabled: true
+  classification_model: gpt-4o-mini  # small model for classification
+  confidence_threshold: 0.7  # below this → escalate difficulty level
+  escalation_map:
+    simple: special
+    special: difficult
+    difficult: difficult  # already max level
+  fallback_handler: manageragent
+  max_classification_retries: 2
+
+cost_control:
+  enabled: false  # disable for local/free tier
+  default_task_budget: 0.01  # USD per task
+  budget_by_difficulty:
+    simple: 0.002
+    special: 0.01
+    difficult: 0.05
+  auto_downgrade_on_budget_exceeded: true
+  rate_limiting:
+    max_concurrent_llm_calls: 10
+    queue_timeout_seconds: 30
+  token_tracking: true
+
+task_ttl:
+  enabled: true
+  default_seconds: 300  # 5 min
+  by_difficulty:
+    simple: 30
+    special: 300  # 5 min
+    difficult: 900  # 15 min
+  scan_interval_seconds: 15
+  action_on_expiry: abort  # abort | queue_for_review
+
+retry:
+  max_per_agent: 3
+  shared_budget_for_fanout: true  # fan-out subtasks share total retries
+  shared_budget_multiplier: 2.0  # N agents × this = total shared retries
+  fast_fail_after_consecutive: 2  # fail subtask if agent fails N times consecutively
+
+security:
+  sandbox_level: strict  # strict | moderate | permissive
+  default_permissions: [read-fs]
+  require_legagent_approval_for:
+    - write-fs
+    - network
+    - exec
+  audit_log: true
+
+bootstrap:
+  coldstart_memories: 5  # number of seed memories
+  coldstart_memories_file: config/seed_memories.yaml
+  startup_timeout_seconds: 30
+  require_all_plugins: false  # if true, fail on missing plugin
+
+observability:
+  enabled: true
+  tracing:
+    enabled: true
+    exporter: console  # console | otlp | none
+  metrics:
+    collect_llm_calls: true
+    collect_latency: true
+    collect_token_usage: true
+  audit_log:
+    enabled: true
+    retention_days: 30

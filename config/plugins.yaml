@@ -1,0 +1,177 @@
+# OpenFind 插件注册配置
+# =======================
+# 插件系统采用双层架构:
+#   1. agent_plugins - Agent 类型插件（注册新Agent类型到系统）
+#   2. mcp_plugins   - MCP 工具插件（通过MCP协议提供工具能力）
+#
+# 插件类型说明:
+#   mcp.stdio - 通过子进程 stdio 传输协议连接
+#   mcp.sse   - 通过 HTTP SSE 传输协议连接
+
+# ===================================================================
+# 全局插件设置
+# ===================================================================
+plugin_settings:
+  agent_plugin_dirs:
+    - "plugins/agents/"
+  mcp_plugin_dirs:
+    - "plugins/mcp/"
+  auto_discover: true            # 启动时自动扫描插件目录
+  strict_mode: false              # true = 仅加载显式启用的插件
+
+# ===================================================================
+# Agent 类型插件
+# ===================================================================
+# 这些插件声明全新的 Agent 类型，注册后被 ManagerAgent 发现并路由任务。
+# 内置 10 个 Agent（4 主 Agent + 6 子 Agent）为系统核心，不在此处注册。
+# 如需扩展 Agent 类型，在 plugins/agents/ 下创建插件目录并在此配置。
+#
+# 插件查找路径: plugin_settings.agent_plugin_dirs 中指定的目录
+# 插件格式:     包含 AgentTypeDef 声明的 Python 模块
+# -------------------------------------------------------------------
+agent_plugins:
+
+  # ---------- 示例: 安全分析 Agent 插件 ----------
+  # 插件目录: plugins/agents/security_analyzer/
+  # security_analyzer:
+  #   enabled: true
+  #   source: "plugins.agents.security_analyzer"
+  #   description: "安全扫描与漏洞分析 Agent"
+  #   tags: ["security", "analysis"]
+
+  # ---------- 示例: 数据可视化 Agent 插件 ----------
+  # data_viz_agent:
+  #   enabled: false
+  #   source: "plugins.agents.data_viz"
+  #   description: "数据可视化与图表生成 Agent"
+  #   tags: ["visualization", "charts"]
+
+  # ---------- 示例: 代码审查 Agent 插件 ----------
+  # code_review_agent:
+  #   enabled: false
+  #   source: "plugins.agents.code_review"
+  #   description: "自动化代码审查与质量分析 Agent"
+  #   tags: ["code", "quality"]
+
+  # ---------- 示例: 数据库查询 Agent 插件 ----------
+  # db_query_agent:
+  #   enabled: false
+  #   source: "plugins.agents.db_query"
+  #   description: "自然语言数据库查询 Agent"
+  #   tags: ["database", "query"]
+
+# ===================================================================
+# MCP 工具插件
+# ===================================================================
+# 这些插件通过 MCP 协议提供工具能力，Agent 可通过 ToolCoordinator 调用。
+# 每个插件对应一个 MCP 服务器进程，支持 stdio 或 SSE 传输协议。
+# -------------------------------------------------------------------
+mcp_plugins:
+
+  # ================================================================
+  # filesystem_mcp - 文件系统操作（核心内置）
+  # 提供: 文件读写、目录浏览、文件搜索
+  # 默认开启，作为插件系统的基础示例和服务依赖
+  # ================================================================
+  filesystem_mcp:
+    enabled: true
+    type: mcp.stdio
+    description: "文件系统操作插件 - 读写项目文件、目录遍历、文件搜索"
+    command: "npx"
+    args:
+      - "-y"
+      - "@modelcontextprotocol/server-filesystem"
+    env:
+      WORKSPACE_PATH: "./"
+    timeout: 30
+    auto_restart: true
+    capabilities:
+      - file_read_write
+      - file_search
+      - directory_listing
+    tags: ["core", "filesystem"]
+
+  # ================================================================
+  # drawio_mcp - 图表/流程图绘制
+  # 提供: 创建流程图、架构图、思维导图、各种图表
+  # 适用: FronterAgent 在 UI/UX 设计中可视化架构
+  # ================================================================
+  drawio_mcp:
+    enabled: false
+    type: mcp.stdio
+    description: "draw.io 图表生成插件 - 支持流程图、架构图、时序图、思维导图等"
+    command: "npx"
+    args:
+      - "-y"
+      - "@omnifAI/drawio-mcp"
+    timeout: 60
+    auto_restart: true
+    capabilities:
+      - diagram_create
+      - diagram_edit
+      - flowchart
+    tags: ["diagram", "visualization"]
+
+  # ================================================================
+  # vexp_mcp - 代码索引与语义搜索
+  # 提供: 语义化代码搜索、文件索引、依赖分析、符号查找
+  # 适用: LiberAgent / CoderAgent 在研究和代码理解时使用
+  # ================================================================
+  vexp_mcp:
+    enabled: false
+    type: mcp.stdio
+    description: "代码索引与语义搜索插件 - 代码库理解、符号查找、影响分析"
+    command: "npx"
+    args:
+      - "-y"
+      - "@opencode/vexp-mcp"
+    timeout: 120
+    auto_restart: true
+    capabilities:
+      - code_search
+      - code_index
+      - symbol_lookup
+      - dependency_analysis
+    tags: ["code", "search", "index"]
+
+  # ================================================================
+  # context7_mcp - 外部文档查询
+  # 提供: 库/框架官方文档检索、API 参考查询、代码示例搜索
+  # 适用: LiberAgent 研究外部库、查询最佳实践
+  # ================================================================
+  context7_mcp:
+    enabled: false
+    type: mcp.stdio
+    description: "外部文档检索插件 - 查询库/框架官方文档、API 参考、代码示例、最佳实践"
+    command: "npx"
+    args:
+      - "-y"
+      - "@context7/context7-mcp"
+    timeout: 60
+    auto_restart: true
+    capabilities:
+      - doc_search
+      - api_lookup
+      - code_examples
+    tags: ["docs", "reference"]
+
+  # ================================================================
+  # playwright_mcp - 浏览器自动化
+  # 提供: 网页抓取、UI 测试、截图、表单交互
+  # 适用: 需要浏览器交互的场景，如页面抓取和端到端测试
+  # ================================================================
+  playwright_mcp:
+    enabled: false
+    type: mcp.stdio
+    description: "浏览器自动化插件 - 网页抓取、UI 测试、截图、交互验证"
+    command: "npx"
+    args:
+      - "-y"
+      - "@playwright/mcp"
+    timeout: 120
+    auto_restart: true
+    capabilities:
+      - web_scraping
+      - browser_automation
+      - screenshot
+    tags: ["browser", "automation"]

@@ -1,0 +1,241 @@
+# Agent 注册和模型映射
+
+agents:
+  # ===== 主 Agent =====
+  adagent:
+    enabled: true
+    personality: "细致细心 - 注重细节，确保任务分解无遗漏"
+    model_preference: "claude-3.5-sonnet"  # 擅长多Agent认知的模型
+    capabilities:
+      - task_decomposition
+      - difficulty_assessment
+      - agent_routing
+    memory_enabled: true
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [code]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+
+
+  legagent:
+    enabled: true
+    personality: "客观实用 - 务实监督，平衡质量与效率"
+    model_preference: "gemini-1.5-pro"  # 上下文大的模型
+    capabilities:
+      - goal_setting
+      - progress_tracking
+      - quality_gate
+    memory_enabled: true
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [reasoning]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+
+
+  judagent:
+    enabled: true
+    personality: "严肃批判 - 严格验收，绝不放过缺陷"
+    model_preference: "claude-3-opus"  # 批判性强
+    capabilities:
+      - verification
+      - testing
+      - quality_judgment
+    memory_enabled: true
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [reasoning]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+
+
+  teachagent:
+    enabled: true
+    personality: "智慧进化 - 从经验中学习，持续优化系统"
+    model_preference: "claude-3.5-sonnet"  # 元认知强
+    capabilities:
+      - experience_extraction
+      - prompt_optimization
+      - memory_evolution
+    memory_enabled: true
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [reasoning, code]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+    seed_memories:
+      - principle: "优先完成可验证的子任务，再处理不确定性高的部分"
+        category: workflow
+      - principle: "代码生成后必须经过静态类型检查再提交给 Judagent"
+        category: quality
+      - principle: "Legagent 分发任务时应优先考虑 Agent 的历史成功率而非速度"
+        category: routing
+      - principle: "记忆冲突时持有更高置信度的条目优先"
+        category: memory
+      - principle: "当预算超过 80% 时主动降级到低成本模型"
+        category: cost
+
+
+  # ===== 子 Agent =====
+  coderagent:
+    enabled: true
+    description: "后端代码开发专家"
+    model_preference: "claude-3.5-sonnet"
+    capabilities:
+      - code_generation
+      - api_design
+      - database
+      - backend_architecture
+    memory_enabled: true
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [code]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+
+
+  deeperagent:
+    enabled: true
+    description: "深度推理与数学分析"
+    model_preference: "o1-preview"
+    capabilities:
+      - mathematical_reasoning
+      - strategic_analysis
+      - complex_logic
+    memory_enabled: true
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [reasoning]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+
+
+  quickeragent:
+    enabled: true
+    description: "快速响应与简单问答"
+    model_preference: "gpt-4o-mini"  # 快速廉价模型
+    capabilities:
+      - quick_response
+      - simple_qa
+      - casual_chat
+    memory_enabled: false
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [code]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+
+
+  fronteragent:
+    enabled: true
+    description: "前端工程与创意设计"
+    model_preference: "claude-3.5-sonnet"
+    capabilities:
+      - frontend_development
+      - ui_ux_design
+      - creative_writing
+      - visual_design
+    memory_enabled: true
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [code, vision]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+
+
+  liberagent:
+    enabled: true
+    description: "多仓库研究与上下文扩展"
+    model_preference: "gemini-1.5-pro"  # 上下文窗口极长
+    capabilities:
+      - multi_repo_research
+      - documentation_search
+      - codebase_indexing
+      - context_expansion
+    memory_enabled: true
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [code, reasoning]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+
+
+  manageragent:
+    enabled: true
+    description: "任务路由与模型匹配"
+    model_preference: "gpt-4o"  # 多模态能力
+    capabilities:
+      - task_routing
+      - model_capability_mapping
+      - multi_modal_tasks
+      - image_recognition
+    memory_enabled: true
+    model_metadata:
+      preferred_context_window: 1048576
+      min_context_window: 32000
+      required_capabilities: [code, reasoning]
+      acceptable_fallbacks:
+        - deepseek-v4-flash-free
+    model_capabilities:
+      deepseek-v4-flash-free:
+        context_window: 1048576
+        max_output: 8192
+        strengths: [code, reasoning, long_context]
+        latency: low
+        cost: 0.0
+      gpt-4o-mini:
+        context_window: 128000
+        max_output: 16384
+        strengths: [classification, quick_response]
+        latency: very_low
+        cost: 0.0
+      claude-3-haiku:
+        context_window: 200000
+        max_output: 4096
+        strengths: [reasoning, analysis]
+        latency: low
+        cost: 0.0
+
+
+# 能力到Agent的映射
+capability_routing:
+  # 编程类
+  code_generation: coderagent
+  backend_api: coderagent
+  database_design: coderagent
+  
+  # 推理类
+  deep_reasoning: deeperagent
+  mathematical_analysis: deeperagent
+  strategic_planning: deeperagent
+  
+  # 快速响应
+  simple_qa: quickeragent
+  casual_chat: quickeragent
+  
+  # 前端/创意
+  frontend: fronteragent
+  ui_design: fronteragent
+  creative_content: fronteragent
+  writing: fronteragent
+  
+  # 研究
+  research: liberagent
+  documentation: liberagent
+  codebase_search: liberagent
+  
+  # 特殊/多模态
+  image_analysis: manageragent
+  audio_generation: manageragent
+  multi_modal: manageragent
+  uncategorized: manageragent
